@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% block title %}Profile - Microblog{% endblock %}
+{% block content %}
+    <div class="card p-6 rounded-lg shadow-md max-w-md mx-auto mt-10">
+        <h1 class="text-3xl font-bold mb-6 text-blue-800">Profile</h1>
+        {% if current_user.is_authenticated %}
+            <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                <p class="text-gray-700 text-lg">Username: <span class="font-semibold">{{ current_user.username }}</span></p>
+                <p class="text-gray-700 text-lg">Email: <span class="font-semibold">{{ current_user.email }}</span></p>
+            </div>
+            <h2 class="text-2xl font-semibold text-blue-800 mb-4">Your Posts</h2>
+            {% if posts %}
+                {% for post in posts %}
+                    <div class="mb-4 p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition duration-200">
+                        <a href="{{ url_for('main.post_detail', post_id=post.id) }}" target="_blank" class="text-xl text-blue-600 hover:text-blue-800">{{ post.title }}</a>
+                        <p class="text-gray-500 text-sm mt-1">Posted on {{ post.timestamp.strftime('%Y-%m-%d %H:%M') if post.timestamp else 'Unknown' }}</p>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-gray-500">No posts yet. <a href="{{ url_for('main.create_post') }}" class="text-blue-600 hover:text-blue-800">Create one now!</a></p>
+            {% endif %}
+        {% else %}
+            <p class="text-gray-500 text-center">Please <a href="{{ url_for('main.login') }}" class="text-blue-600 hover:text-blue-800">log in</a> to view your profile.</p>
+        {% endif %}
+    </div>
+{% endblock %}

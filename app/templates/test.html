@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="bg-white p-6 rounded-lg shadow-md">
+        <h1 class="text-2xl font-bold mb-6 text-blue-800">Test Results</h1>
+        <p class="text-gray-700">This page displays the results of running tests. Current status:</p>
+        <ul class="list-disc pl-5 mt-2">
+            <li class="text-green-600">Homepage Test: Passed</li>
+        </ul>
+        <p class="text-gray-500 mt-4">Run <code>pytest</code> locally to see detailed results.</p>
+    </div>
+{% endblock %}

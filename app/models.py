@@ -1,19 +1,21 @@
-# app/models.py
-
-from datetime import datetime
-from app import db, login
+from app import db, login_manager
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime
 
-# ====================
-# USER MODEL
-# ====================
+# Define the association table for the many-to-many relationship
+post_tag = db.Table('post_tag',
+    db.Column('post_id', db.Integer, db.ForeignKey('post.id')),
+    db.Column('tag_id', db.Integer, db.ForeignKey('tag.id'))
+)
+
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(64), unique=True, nullable=False)
-    email = db.Column(db.String(120), unique=True, nullable=False)
+    username = db.Column(db.String(64), index=True, unique=True)
+    email = db.Column(db.String(120), index=True, unique=True)
     password_hash = db.Column(db.String(128))
     posts = db.relationship('Post', backref='author', lazy='dynamic')
+    comments = db.relationship('Comment', backref='author', lazy='dynamic')
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -21,47 +23,41 @@ class User(UserMixin, db.Model):
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
 
-@login.user_loader
-def load_user(id):
-    return User.query.get(int(id))
+    def __repr__(self):
+        return f'<User {self.username}>'
 
-# ====================
-# TAGGING SYSTEM
-# ====================
-# Many-to-many relationship table
-post_tags = db.Table('post_tags',
-    db.Column('post_id', db.Integer, db.ForeignKey('post.id')),
-    db.Column('tag_id', db.Integer, db.ForeignKey('tag.id'))
-)
+class Post(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(140))
+    content = db.Column(db.Text)
+    timestamp = db.Column(db.DateTime, index=True, default=datetime.utcnow)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    tags = db.relationship('Tag', secondary=post_tag, backref='posts', lazy='dynamic')
+    comments = db.relationship('Comment', backref='post', lazy='dynamic')
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'title': self.title,
+            'content': self.content,
+            'timestamp': self.timestamp.isoformat() if self.timestamp else None,
+            'user_id': self.user_id,
+            'tags': [tag.name for tag in self.tags],
+            'comments': [comment.body for comment in self.comments]
+        }
 
 class Tag(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(64), unique=True, nullable=False)
+    name = db.Column(db.String(50), unique=True)
 
-# ====================
-# POST MODEL (SINGLE, MERGED)
-# ====================
-class Post(db.Model):
+class Comment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(140), nullable=False)
-    content = db.Column(db.Text, nullable=False)
+    body = db.Column(db.String(140))
     timestamp = db.Column(db.DateTime, index=True, default=datetime.utcnow)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    post_id = db.Column(db.Integer, db.ForeignKey('post.id'))
 
-    # Relationship with tags (many-to-many)
-    tags = db.relationship('Tag', secondary=post_tags, backref='posts')
-
-    def __repr__(self):
-        return f'<Post {self.title}>'
-
-    def to_dict(self):
-     return {
-        'id': self.id,
-        'title': self.title,
-        'content': self.content,
-        'author': self.author.username if self.author else None,
-        'tags': [tag.name for tag in self.tags],
-        'timestamp': self.timestamp.isoformat() if self.timestamp else None
-    }
-
-
+# Set up user loader (optional here, already in __init__.py)
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))

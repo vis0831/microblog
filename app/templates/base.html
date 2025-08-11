@@ -1,29 +1,48 @@
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>{{ title or "Microblog" }}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-    <h1>Welcome to Microblog!</h1>
-    {% with messages = get_flashed_messages() %}
-      {% if messages %}
-        <ul>{% for message in messages %}
-          <li>{{ message }}</li>
-        {% endfor %}</ul>
-      {% endif %}
-    {% endwith %}
-
-    {% if current_user.is_authenticated %}
-      Logged in as {{ current_user.username }} |
-      <a href="{{ url_for('main.logout') }}">Logout</a>
-    {% else %}
-      <a href="{{ url_for('main.login') }}">Login</a> |
-      <a href="{{ url_for('main.signup') }}">Signup</a>
-    {% endif %}
-
-    <hr>
-    {% block content %}{% endblock %}
+<body class="bg-gray-50 font-sans min-h-screen">
+    <nav class="bg-white shadow-md p-4 flex justify-between items-center">
+        <h1 class="text-2xl font-bold text-blue-800">Microblog</h1>
+        <div class="flex items-center space-x-4">
+            <input type="text" placeholder="Search" class="p-2 border rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <a href="#" class="text-blue-600 hover:text-blue-800">Profile</a>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('main.logout') }}" class="text-blue-600 hover:text-blue-800">Logout</a>
+            {% else %}
+                <a href="{{ url_for('main.login') }}" class="text-blue-600 hover:text-blue-800">Login</a>
+                <a href="{{ url_for('main.signup') }}" class="text-blue-600 hover:text-blue-800">Signup</a>
+            {% endif %}
+        </div>
+    </nav>
+    <div class="container mx-auto p-4 max-w-5xl mt-6 flex">
+        <main class="w-3/4 pr-4">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="bg-green-100 text-green-700 p-3 rounded mb-4 text-center">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+        <aside class="w-1/4 bg-white p-4 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold text-blue-800 mb-4">Followed Users</h2>
+            {% if current_user.is_authenticated %}
+                <div class="mb-2">
+                    <p class="text-gray-700">John Doe</p>
+                    <span class="text-sm text-gray-500 bg-gray-100 p-1 rounded">Following</span>
+                </div>
+            {% else %}
+                <p class="text-gray-500">Log in to see followed users.</p>
+            {% endif %}
+        </aside>
+    </div>
 </body>
 </html>
